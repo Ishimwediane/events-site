@@ -73,7 +73,7 @@ export function campaignPath(campaign: { title: string }): string {
  * USSD voting for a nominee in one dial: the app code + "*1" (Vote) + the
  * nominee code (their public_id), e.g. *550*2*15# and 5 → *550*2*15*1*5#.
  * The backend plays the extra numbers as if typed and opens that nominee's
- * vote choices (shortcut dials confirmed working on MTN via Weflexfy).
+ * vote screen (shortcut dials confirmed working on MTN via Weflexfy).
  * `href` opens the phone's dialer with it typed in ("#" escaped for tel:).
  */
 export function ussdVote(ussdCode: string, nomineeCode: number) {
