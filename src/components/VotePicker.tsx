@@ -219,7 +219,7 @@ export default function VotePicker({
                           </span>{" "}
                           {n.votes === 1 ? "vote" : "votes"}
                         </p>
-                        {/* Any phone, no internet: one dial opens this nominee, then type how many votes. On a
+                        {/* Any phone, no internet: one dial opens this nominee, then choose a package. On a
                             phone, tapping opens the dialer with the code typed in. */}
                         {n.public_id !== null && !closed && (
                           <a
@@ -229,7 +229,7 @@ export default function VotePicker({
                           >
                             <Smartphone className="w-4 h-4 shrink-0 text-[var(--orange-accent)]" />
                             <span className="text-xs leading-tight text-left">
-                              <span className="block text-gray-500">Dial, then type how many votes</span>
+                              <span className="block text-gray-500">Dial, then choose a package</span>
                               <span className="font-semibold tracking-wide">
                                 {ussdVote(brand.ussdCode, n.public_id).steps}
                               </span>
@@ -394,7 +394,7 @@ export default function VotePicker({
                     >
                       {ussdVote(brand.ussdCode, nominee.public_id).steps}
                     </a>{" "}
-                    and type how many votes.
+                    and choose a package.
                   </p>
                 )}
               </div>
