@@ -26,8 +26,8 @@ export default function CashAwardsSection() {
                 <Image
                   src={cashAwards.flyer}
                   alt={cashAwards.flyerAlt}
-                  width={1600}
-                  height={1600}
+                  width={cashAwards.flyerWidth}
+                  height={cashAwards.flyerHeight}
                   sizes="(min-width: 1024px) 500px, 100vw"
                   className="w-full h-auto"
                 />
@@ -47,7 +47,21 @@ export default function CashAwardsSection() {
               </p>
               <p className="text-gray-600 text-sm md:text-base mb-8">{cashAwards.intro}</p>
 
-              {/* The flyer already shows the prizes, date, place and phone numbers; only the rules are added here. */}
+              <ul className="space-y-2 mb-8 text-left">
+                {cashAwards.prizes.map((prize) => (
+                  <li
+                    key={prize.place}
+                    className="flex items-center justify-between gap-4 rounded-lg bg-[var(--orange-accent)]/10 px-4 py-2.5"
+                  >
+                    <span className="text-sm text-[var(--primary-blue)]">
+                      <span className="font-bold">{prize.place}</span>{" "}
+                      <span className="text-gray-600">· {prize.name}</span>
+                    </span>
+                    <span className="font-bold text-[var(--primary-blue)] whitespace-nowrap">{prize.amount}</span>
+                  </li>
+                ))}
+              </ul>
+
               <p className="text-[var(--primary-blue)] text-sm font-semibold mb-3 text-left">How it works</p>
               <ul className="space-y-3 text-gray-600 text-sm leading-relaxed text-left mb-10">
                 {cashAwards.rules.map((rule) => (

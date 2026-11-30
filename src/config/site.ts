@@ -289,8 +289,18 @@ export const cashAwards = {
   edition: "Agaciro Entertainment Awards 2026 · Edition 3",
   title: "3 Cash Prizes",
   intro: "The three nominees with the most votes, across all categories, win cash.",
-  flyer: "/image/cash-prizes-2.jpeg",
-  flyerAlt: "Agaciro Entertainments Awards: 3 cash prizes for the top voted nominees, 18 December 2026 in Kigali",
+  // The current top 5 nominees by votes (a screenshot of the leaderboard).
+  // The earlier flyer was /image/cash-prizes-2.jpeg (it showed the prizes).
+  flyer: "/image/top-5.jpeg",
+  flyerWidth: 747,
+  flyerHeight: 391,
+  flyerAlt: "Agaciro Entertainment Awards: the 5 nominees with the most votes so far",
+  // Shown as text now that the image no longer shows the prize amounts.
+  prizes: [
+    { place: "1st", name: "Agaciro Grand People's Choice Award", amount: "1,000,000 RWF" },
+    { place: "2nd", name: "Agaciro People's Choice Excellence Award", amount: "300,000 RWF" },
+    { place: "3rd", name: "Agaciro People's Choice Recognition Award", amount: "50,000 RWF" },
+  ],
   votePath: "/voting/agaciro-entertainment-awards-2026-edition-3",
   rules: [
     "All nominees in all categories can win.",
