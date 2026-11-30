@@ -19,23 +19,23 @@ export default function CashAwardsSection() {
       <div className="absolute top-0 left-0 w-64 h-64 bg-[var(--orange-accent)]/5 rounded-full blur-3xl -ml-32 -mt-32" />
 
       <div className="container-custom relative z-10">
-        <div className="flex flex-col lg:flex-row items-center gap-10 xl:gap-14">
-          <div className="w-full lg:w-5/12">
+        <div className="flex flex-col lg:flex-row items-center lg:items-start gap-10 xl:gap-14">
+          <div className="w-full lg:w-1/2 lg:sticky lg:top-28 lg:pt-16">
             <ScrollReveal animation="slideInLeft">
-              <div className="relative bg-white rounded-xl overflow-hidden shadow-xl border border-gray-100 max-w-md lg:max-w-none mx-auto">
+              <div className="relative bg-white rounded-xl overflow-hidden shadow-xl border border-gray-100 max-w-2xl lg:max-w-none mx-auto">
                 <Image
                   src={cashAwards.flyer}
                   alt={cashAwards.flyerAlt}
                   width={cashAwards.flyerWidth}
                   height={cashAwards.flyerHeight}
-                  sizes="(min-width: 1024px) 500px, 100vw"
+                  sizes="(min-width: 1024px) 50vw, 100vw"
                   className="w-full h-auto"
                 />
               </div>
             </ScrollReveal>
           </div>
 
-          <div className="w-full lg:w-7/12 text-center lg:text-left">
+          <div className="w-full lg:w-1/2 text-center lg:text-left">
             <ScrollReveal animation="slideInRight">
               <h2 className="text-[var(--orange-accent)] text-[10px] md:text-xs font-semibold tracking-[0.3em] uppercase mb-4 inline-block relative pb-2 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-8 after:h-px after:bg-[var(--orange-accent)]/30">
                 {cashAwards.edition}
