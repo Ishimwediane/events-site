@@ -19,23 +19,33 @@ export default function CashAwardsSection() {
       <div className="absolute top-0 left-0 w-64 h-64 bg-[var(--orange-accent)]/5 rounded-full blur-3xl -ml-32 -mt-32" />
 
       <div className="container-custom lg:max-w-[1360px] relative z-10">
-        <div className="flex flex-col lg:flex-row items-center gap-10 xl:gap-14">
+        {/* items-stretch: the image panel is as tall as the text beside it,
+            the way the poster used to be. */}
+        <div className="flex flex-col lg:flex-row lg:items-stretch gap-10 xl:gap-14">
           <div className="w-full lg:w-[55%]">
-            <ScrollReveal animation="slideInLeft">
-              <div className="relative bg-white rounded-xl overflow-hidden shadow-xl border border-gray-100 max-w-2xl lg:max-w-none mx-auto">
-                <Image
-                  src={cashAwards.flyer}
-                  alt={cashAwards.flyerAlt}
-                  width={cashAwards.flyerWidth}
-                  height={cashAwards.flyerHeight}
-                  sizes="(min-width: 1024px) 700px, 100vw"
-                  className="w-full h-auto"
-                />
+            <ScrollReveal animation="slideInLeft" className="h-full">
+              <div className="h-full max-w-2xl lg:max-w-none mx-auto rounded-2xl shadow-xl border border-[var(--orange-accent)]/15 bg-gradient-to-br from-[var(--orange-accent)]/15 via-[var(--orange-accent)]/5 to-white p-5 md:p-8 flex flex-col justify-center gap-5">
+                <p className="text-center text-[var(--primary-blue)] font-heading font-bold text-lg md:text-2xl">
+                  Who is leading <span className="text-[var(--orange-accent)]">right now</span>
+                </p>
+                <div className="bg-white rounded-xl overflow-hidden shadow-lg">
+                  <Image
+                    src={cashAwards.flyer}
+                    alt={cashAwards.flyerAlt}
+                    width={cashAwards.flyerWidth}
+                    height={cashAwards.flyerHeight}
+                    sizes="(min-width: 1024px) 700px, 100vw"
+                    className="w-full h-auto"
+                  />
+                </div>
+                <p className="text-center text-gray-500 text-xs md:text-sm">
+                  Top 5 nominees by votes. Every vote can change the ranking.
+                </p>
               </div>
             </ScrollReveal>
           </div>
 
-          <div className="w-full lg:w-[45%] text-center lg:text-left">
+          <div className="w-full lg:w-[45%] text-center lg:text-left lg:py-4">
             <ScrollReveal animation="slideInRight">
               <h2 className="text-[var(--orange-accent)] text-[10px] md:text-xs font-semibold tracking-[0.3em] uppercase mb-4 inline-block relative pb-2 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-8 after:h-px after:bg-[var(--orange-accent)]/30">
                 {cashAwards.edition}
