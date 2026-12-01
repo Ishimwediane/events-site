@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Check, Vote } from "lucide-react";
 import ScrollReveal from "./ScrollReveal";
+import LeadingNominees, { topNominees } from "./LeadingNominees";
+import { getCampaignByName } from "@/lib/api";
 import { cashAwards, isEnabled } from "@/config/site";
 
 /**
@@ -9,8 +11,12 @@ import { cashAwards, isEnabled } from "@/config/site";
  * layout as the upcoming-event call (flyer left, details right). Hidden when
  * `cashAwards.open` is false.
  */
-export default function CashAwardsSection() {
+export default async function CashAwardsSection() {
   if (!cashAwards.open || !isEnabled("voting")) return null;
+
+  // The live leaderboard (the API answers are cached for a minute).
+  const campaign = await getCampaignByName(cashAwards.votePath.replace(/^\/voting\//, "")).catch(() => null);
+  const leaders = campaign ? topNominees(campaign) : [];
 
   const [firstWord, ...rest] = cashAwards.title.split(" ");
 
@@ -28,19 +34,26 @@ export default function CashAwardsSection() {
                 <p className="text-center text-[var(--primary-blue)] font-heading font-bold text-lg md:text-2xl">
                   Who is leading <span className="text-[var(--orange-accent)]">right now</span>
                 </p>
-                <div className="bg-white rounded-xl overflow-hidden shadow-lg">
-                  <Image
-                    src={cashAwards.flyer}
-                    alt={cashAwards.flyerAlt}
-                    width={cashAwards.flyerWidth}
-                    height={cashAwards.flyerHeight}
-                    sizes="(min-width: 1024px) 700px, 100vw"
-                    className="w-full h-auto"
-                  />
-                </div>
-                <p className="text-center text-gray-500 text-xs md:text-sm">
-                  Top 5 nominees by votes. Every vote can change the ranking.
-                </p>
+                {leaders.length > 0 ? (
+                  <>
+                    <LeadingNominees leaders={leaders} href={cashAwards.votePath} />
+                    <p className="text-center text-gray-500 text-xs md:text-sm">
+                      Top 5 nominees by votes, updated every minute. Every vote can change the ranking.
+                    </p>
+                  </>
+                ) : (
+                  // No votes yet, or the voting service did not answer: the prize poster.
+                  <div className="bg-white rounded-xl overflow-hidden shadow-lg max-w-md mx-auto">
+                    <Image
+                      src={cashAwards.flyer}
+                      alt={cashAwards.flyerAlt}
+                      width={1600}
+                      height={1600}
+                      sizes="(min-width: 1024px) 450px, 100vw"
+                      className="w-full h-auto"
+                    />
+                  </div>
+                )}
               </div>
             </ScrollReveal>
           </div>
