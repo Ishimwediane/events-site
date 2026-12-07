@@ -368,6 +368,12 @@ export function PayStep({
       <AlertCircle className="w-14 h-14 text-red-500" />
       <h3 className="text-xl font-semibold text-[var(--primary-blue)]">Payment failed</h3>
       <p className="text-gray-600 text-sm leading-relaxed max-w-xs">{state.message}</p>
+      {/* Card declines come from the payer's bank (limits, foreign or online
+          payments blocked); trying the same card again rarely helps. */}
+      <p className="text-gray-500 text-xs leading-relaxed max-w-xs rounded-lg bg-gray-50 px-3 py-2">
+        Paid by card? Your bank may have blocked it (for example a daily limit, or online or foreign
+        payments). Try MTN MoMo instead, or contact your bank.
+      </p>
       <BackButton onBack={onBack} />
     </Centered>
   );

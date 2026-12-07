@@ -146,7 +146,7 @@ export default function TicketPicker({
       {/* One modal; the contents move from the form to the payment page. */}
       {selected && step && (
         <Shell
-          title={step === "pay" ? "Pay with MoMo" : "Get Ticket"}
+          title={step === "pay" ? "Pay with MoMo or card" : "Get Ticket"}
           subtitle={`${selected.name} · ${formatPrice(total)}`}
           wide={step === "pay"}
           onClose={close}

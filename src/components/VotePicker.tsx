@@ -302,7 +302,7 @@ export default function VotePicker({
 
       {nominee && (
         <Shell
-          title={step === "pay" ? "Pay with MoMo" : `Vote for ${nominee.name}`}
+          title={step === "pay" ? "Pay with MoMo or card" : `Vote for ${nominee.name}`}
           subtitle={chosen ? `${votesLabel(chosen.number_of_votes)} · ${formatPrice(chosen.price)}` : undefined}
           wide={step === "pay"}
           onClose={close}
