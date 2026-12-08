@@ -172,8 +172,14 @@ export function isOnSale(event: Event, now = new Date()): boolean {
 
 /* ── Voting ─────────────────────────────────────────────────── */
 
+/** Open and finished campaigns (the API hides drafts). */
 export async function getCampaigns(): Promise<VotingCampaign[]> {
-  return unwrap(await get<Paginated<VotingCampaign>>("/voting/campaigns/?status=PUBLISHED"));
+  return unwrap(await get<Paginated<VotingCampaign>>("/voting/campaigns/?page_size=100"));
+}
+
+/** Voting has ended: the organiser marked it finished, or its end date passed. */
+export function isCampaignClosed(c: { status: string; end_date: string | null }, now = new Date()): boolean {
+  return c.status === "FINISHED" || (c.end_date !== null && new Date(c.end_date) < now);
 }
 
 /** One campaign's vote page (/voting/<slug>/<public_id>) — campaign, packages

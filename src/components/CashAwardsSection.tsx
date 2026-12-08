@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Vote } from "lucide-react";
+import { Check, Trophy, Vote } from "lucide-react";
 import ScrollReveal from "./ScrollReveal";
 import LeadingNominees, { topNominees } from "./LeadingNominees";
-import { getCampaignByName } from "@/lib/api";
+import { getCampaignByName, isCampaignClosed } from "@/lib/api";
 import { cashAwards, isEnabled } from "@/config/site";
 
 /**
@@ -17,6 +17,8 @@ export default async function CashAwardsSection() {
   // The live leaderboard (the API answers are cached for a minute).
   const campaign = await getCampaignByName(cashAwards.votePath.replace(/^\/voting\//, "")).catch(() => null);
   const leaders = campaign ? topNominees(campaign) : [];
+  // After the close (status FINISHED or end date passed): the final result.
+  const closed = campaign ? isCampaignClosed(campaign) : false;
 
   const [firstWord, ...rest] = cashAwards.title.split(" ");
 
@@ -32,13 +34,28 @@ export default async function CashAwardsSection() {
             <ScrollReveal animation="slideInLeft" className="h-full">
               <div className="h-full max-w-2xl lg:max-w-none mx-auto rounded-2xl shadow-xl border border-[var(--orange-accent)]/15 bg-gradient-to-br from-[var(--orange-accent)]/15 via-[var(--orange-accent)]/5 to-white p-5 md:p-8 flex flex-col justify-center gap-5">
                 <p className="text-center text-[var(--primary-blue)] font-heading font-bold text-lg md:text-2xl">
-                  Who is leading <span className="text-[var(--orange-accent)]">right now</span>
+                  {closed ? (
+                    <>
+                      Voting is closed: <span className="text-[var(--orange-accent)]">the winners</span>
+                    </>
+                  ) : (
+                    <>
+                      Who is leading <span className="text-[var(--orange-accent)]">right now</span>
+                    </>
+                  )}
                 </p>
                 {leaders.length > 0 ? (
                   <>
-                    <LeadingNominees leaders={leaders} href={cashAwards.votePath} />
+                    <LeadingNominees
+                      leaders={leaders}
+                      href={cashAwards.votePath}
+                      title={closed ? "Final results" : "Leading nominees"}
+                      prizes={closed ? cashAwards.prizes : undefined}
+                    />
                     <p className="text-center text-gray-500 text-xs md:text-sm">
-                      Top 5 nominees by votes, updated every minute. Every vote can change the ranking.
+                      {closed
+                        ? "Top 5 nominees by final votes. Thank you to everyone who voted."
+                        : "Top 5 nominees by votes, updated every minute. Every vote can change the ranking."}
                     </p>
                   </>
                 ) : (
@@ -100,8 +117,8 @@ export default async function CashAwardsSection() {
                   href={cashAwards.votePath}
                   className="bg-[var(--orange-accent)] hover:opacity-90 text-white font-bold px-8 py-3 rounded-lg transition-all duration-300 shadow-xl flex items-center gap-2 text-[9px] tracking-[.3em] uppercase"
                 >
-                  <Vote className="w-5 h-5" />
-                  Vote now
+                  {closed ? <Trophy className="w-5 h-5" /> : <Vote className="w-5 h-5" />}
+                  {closed ? "See full results" : "Vote now"}
                 </Link>
               </div>
             </ScrollReveal>

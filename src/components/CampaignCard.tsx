@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, Smartphone } from "lucide-react";
-import type { VotingCampaign } from "@/lib/api";
+import { isCampaignClosed, type VotingCampaign } from "@/lib/api";
 import { imageUrl } from "@/lib/images";
 import { formatDate, plainText, truncate } from "@/lib/format";
 import { campaignPath } from "@/lib/slug";
@@ -15,7 +15,7 @@ const COVER_FALLBACK = "/images/awards.jpg";
  */
 export default function CampaignCard({ campaign }: { campaign: VotingCampaign }) {
   const summary = truncate(plainText(campaign.description ?? ""), 120);
-  const closed = campaign.end_date !== null && new Date(campaign.end_date) < new Date();
+  const closed = isCampaignClosed(campaign);
 
   return (
     <Link href={campaignPath(campaign)} className="block h-full group">
@@ -30,8 +30,14 @@ export default function CampaignCard({ campaign }: { campaign: VotingCampaign })
               className="object-cover group-hover:scale-105 transition-transform duration-700"
             />
             <div className="absolute top-2 right-2 z-20">
-              <span className="px-2 py-0.5 bg-white/95 backdrop-blur-sm rounded-lg text-[10px] font-bold uppercase tracking-widest text-[var(--orange-accent)] border border-[var(--orange-accent)]/20">
-                {closed ? "Closed" : "Voting open"}
+              <span
+                className={`px-2 py-0.5 backdrop-blur-sm rounded-lg text-[10px] font-bold uppercase tracking-widest border ${
+                  closed
+                    ? "bg-gray-800/90 text-white border-gray-800"
+                    : "bg-white/95 text-[var(--orange-accent)] border-[var(--orange-accent)]/20"
+                }`}
+              >
+                {closed ? "Voting closed" : "Voting open"}
               </span>
             </div>
           </div>
@@ -64,7 +70,7 @@ export default function CampaignCard({ campaign }: { campaign: VotingCampaign })
           </div>
 
           <div className="mt-auto">
-            <span className="block w-full py-2.5 rounded-lg bg-[var(--orange-accent)] group-hover:bg-[var(--orange-hover)] transition-all text-white font-bold text-[11px] uppercase tracking-widest shadow-sm text-center">
+            <span className={`block w-full py-2.5 rounded-lg ${closed ? "bg-[var(--primary-blue)] group-hover:opacity-90" : "bg-[var(--orange-accent)] group-hover:bg-[var(--orange-hover)]"} transition-all text-white font-bold text-[11px] uppercase tracking-widest shadow-sm text-center`}>
               {closed ? "See results" : "Vote Now"}
             </span>
           </div>

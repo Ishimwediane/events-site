@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, CalendarDays, Smartphone, Users, Vote } from "lucide-react";
 import PageHero from "@/components/PageHero";
 import VotePicker from "@/components/VotePicker";
-import type { Nominee, PublicCampaign } from "@/lib/api";
+import { isCampaignClosed, type Nominee, type PublicCampaign } from "@/lib/api";
 import { campaignPath, votingSlugs } from "@/lib/slug";
 import { imageUrl } from "@/lib/images";
 import { formatDate, plainText, truncate } from "@/lib/format";
@@ -40,7 +40,7 @@ export function campaignMetadata(campaign: PublicCampaign, nominee?: Nominee): M
 }
 
 export default function CampaignVoteView({ campaign, nomineeId }: { campaign: PublicCampaign; nomineeId?: string }) {
-  const closed = campaign.end_date !== null && new Date(campaign.end_date) < new Date();
+  const closed = isCampaignClosed(campaign);
   const categoryCount = campaign.categories.length;
   const nomineeCount = campaign.categories.reduce((n, c) => n + c.nominees.length, 0);
 
@@ -75,6 +75,13 @@ export default function CampaignVoteView({ campaign, nomineeId }: { campaign: Pu
           >
             <ArrowLeft className="w-4 h-4" /> {nomineeId ? "See all nominees" : "All campaigns"}
           </Link>
+
+          {closed && (
+            <div className="mb-10 rounded-xl border border-[var(--orange-accent)]/30 bg-[var(--orange-accent)]/5 px-5 py-4 text-sm text-[var(--primary-blue)]">
+              <strong className="font-bold">Voting is closed.</strong> Thank you for voting. The vote counts below
+              are the final totals. Winners are announced after all votes are checked.
+            </div>
+          )}
 
           <VotePicker
             categories={campaign.categories}
