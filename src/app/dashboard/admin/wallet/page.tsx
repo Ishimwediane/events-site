@@ -16,8 +16,11 @@ type Payout = {
   state: "received" | "unverified" | "on_the_way" | "failed";
 };
 type DevPayment = { id: string; amount: string; paid_on: string; reference: string; note: string; recorded_by: string };
+type Lump = { id: string; amount: string; received_on: string; reference: string; note: string; recorded_by: string };
 type Wallet = {
-  received: Total; unverified: Total; on_the_way: Total; failed: Total;
+  received: Total & { with_lumps: string };
+  unverified: Total & { arrived: string; missing: string; lumps: Lump[] };
+  on_the_way: Total; failed: Total;
   by_day: { date: string; amount: string }[];
   payouts: Payout[];
   developer: { owed: string; paid: string; to_pay: string; on_received: string; payable_now: string; payments: DevPayment[] };
@@ -47,6 +50,8 @@ function WalletPage() {
   const [form, setForm] = useState({ amount: "", paid_on: today(), reference: "", note: "" });
   const [busy, setBusy] = useState("");
   const [formError, setFormError] = useState("");
+  const [addingLump, setAddingLump] = useState(false);
+  const [lumpForm, setLumpForm] = useState({ amount: "", received_on: today(), reference: "", note: "" });
 
   if (loading && !data) return <Loading />;
   if (!data) return <Page title="Wallet"><ErrorNote>{error}</ErrorNote></Page>;
@@ -69,6 +74,34 @@ function WalletPage() {
       setBusy("");
     }
   };
+
+  const saveLump = async () => {
+    setBusy("lump");
+    setFormError("");
+    try {
+      await api.post("/dashboard/admin/wallet/lump-transfers/", lumpForm);
+      setAddingLump(false);
+      setLumpForm({ amount: "", received_on: today(), reference: "", note: "" });
+      await reload();
+    } catch (e) {
+      setFormError(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const removeLump = async (l: Lump) => {
+    if (!window.confirm(`Remove the record of ${rwfLabel(l.amount)} received on ${day(l.received_on)}?`)) return;
+    setBusy(l.id);
+    try {
+      await api.delete(`/dashboard/admin/wallet/lump-transfers/${l.id}/`);
+      await reload();
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const unv = data.unverified;
 
   const remove = async (p: DevPayment) => {
     if (!window.confirm(`Remove the record of ${rwfLabel(p.amount)} given on ${day(p.paid_on)}?`)) return;
@@ -97,11 +130,53 @@ function WalletPage() {
       }
     >
       <StatGrid min={220}>
-        <Stat dark label="Received on your MoMo" value={rwf(data.received.amount)} unit="RWF" note={`${data.received.payments} payouts confirmed by Weflexfy`} />
-        <Stat label="Weflexfy says sent, not seen on MoMo" value={rwf(data.unverified.amount)} unit="RWF" tone="red" note={`${data.unverified.payments} payouts — check the MoMo statement`} />
+        <Stat
+          dark
+          label="Received on your MoMo"
+          value={rwf(data.received.with_lumps)}
+          unit="RWF"
+          note={Number(unv.arrived) > 0
+            ? `${data.received.payments} payouts confirmed + ${rwfLabel(unv.arrived)} sent without a payout list`
+            : `${data.received.payments} payouts confirmed by Weflexfy`}
+        />
+        <Stat
+          label="Missing: Weflexfy says sent, not on MoMo"
+          value={rwf(unv.missing)}
+          unit="RWF"
+          tone="red"
+          note={`Weflexfy says ${rwfLabel(unv.amount)} sent for ${unv.payments} payouts; ${rwfLabel(unv.arrived)} arrived`}
+        />
         <Stat label="On the way" value={rwf(data.on_the_way.amount)} unit="RWF" tone="amber" note={`${data.on_the_way.payments} payouts not confirmed yet`} />
         <Stat label="Failed at Weflexfy" value={rwf(data.failed.amount)} unit="RWF" tone="red" note={`${data.failed.payments} payouts — ask Weflexfy to resend`} />
       </StatGrid>
+
+      {(unv.payments > 0 || unv.lumps.length > 0) && (
+        <Card
+          title="Money from Weflexfy without a payout list"
+          actions={<Button small onClick={() => { setFormError(""); setAddingLump(true); }}>+ Record money received</Button>}
+        >
+          <p className="m-0 text-xs text-[#5B6472]">
+            Weflexfy reported {unv.payments} payouts as sent ({rwfLabel(unv.amount)}) that were not seen one by one on your MoMo.
+            Record here any amount that did arrive for them. Once you know which payouts it covers, they can be confirmed one by one and this record removed.
+          </p>
+          {unv.lumps.length > 0 ? (
+            <Table head={["Received on", "Amount", "Reference", "Note", "Recorded by", ""]} minWidth={640}>
+              {unv.lumps.map((l) => (
+                <tr key={l.id}>
+                  <Td first>{day(l.received_on)}</Td>
+                  <Td className="font-semibold tabular-nums">{rwfLabel(l.amount)}</Td>
+                  <Td className="font-mono text-xs">{l.reference || "—"}</Td>
+                  <Td>{l.note || "—"}</Td>
+                  <Td className="text-xs text-[#5B6472]">{l.recorded_by || "—"}</Td>
+                  <Td last className="text-right"><Button small kind="ghost" busy={busy === l.id} onClick={() => removeLump(l)}>Remove</Button></Td>
+                </tr>
+              ))}
+            </Table>
+          ) : (
+            <Empty>No money recorded for these payouts yet.</Empty>
+          )}
+        </Card>
+      )}
 
       <Card
         title="Developer's share"
@@ -195,6 +270,33 @@ function WalletPage() {
         </Field>
         <Field label="Note (optional)">
           <input className={inputClass} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+        </Field>
+        {formError && <ErrorNote>{formError}</ErrorNote>}
+      </Modal>
+
+      <Modal
+        open={addingLump}
+        onClose={() => setAddingLump(false)}
+        title="Record money received from Weflexfy"
+        footer={
+          <>
+            <Button onClick={() => setAddingLump(false)}>Cancel</Button>
+            <Button kind="primary" busy={busy === "lump"} disabled={!lumpForm.amount} onClick={saveLump}>Save</Button>
+          </>
+        }
+      >
+        <p className="m-0 text-[13px] text-[#5B6472]">Missing so far: <b>{rwfLabel(unv.missing)}</b></p>
+        <Field label="Amount that arrived on your MoMo (RWF)">
+          <input type="number" inputMode="decimal" min={1} className={inputClass} value={lumpForm.amount} onChange={(e) => setLumpForm({ ...lumpForm, amount: e.target.value })} />
+        </Field>
+        <Field label="Received on">
+          <input type="date" className={inputClass} value={lumpForm.received_on} onChange={(e) => setLumpForm({ ...lumpForm, received_on: e.target.value })} />
+        </Field>
+        <Field label="Reference (optional)" hint="e.g. the MoMo transaction ID">
+          <input className={inputClass} value={lumpForm.reference} onChange={(e) => setLumpForm({ ...lumpForm, reference: e.target.value })} />
+        </Field>
+        <Field label="Note (optional)">
+          <input className={inputClass} value={lumpForm.note} onChange={(e) => setLumpForm({ ...lumpForm, note: e.target.value })} />
         </Field>
         {formError && <ErrorNote>{formError}</ErrorNote>}
       </Modal>
