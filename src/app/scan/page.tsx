@@ -202,7 +202,7 @@ export default function ScanPage() {
     if (result && result.result !== "ADMITTED") {
         return (
             <main role="status" aria-live="assertive" className="min-h-screen bg-[#B42318] font-body text-white">
-                <div className="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-[22px] pb-7 pt-16">
+                <div className="mx-auto flex max-w-md flex-col gap-4 px-[22px] pb-7 pt-8">
                     <div className="mx-auto flex h-[88px] w-[88px] items-center justify-center rounded-full bg-white text-[#B42318]">
                         <XCircle className="h-12 w-12" />
                     </div>
@@ -236,11 +236,13 @@ export default function ScanPage() {
                         )}
                         {result.ticket && <span className="font-mono text-xs opacity-80">{result.ticket.code}</span>}
                     </div>
+                    {/* Right under the details, not pinned to the bottom: on phones the
+                        bottom of the screen sits behind the browser's toolbar. */}
                     <button
                         onClick={() => setResult(null)}
-                        className="mt-auto rounded-[14px] bg-white p-4 text-base font-bold text-[#7A1B12]"
+                        className="rounded-[14px] bg-white p-4 text-lg font-bold text-[#7A1B12]"
                     >
-                        Close and scan next
+                        Next person
                     </button>
                 </div>
             </main>
