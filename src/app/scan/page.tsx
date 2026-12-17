@@ -259,17 +259,16 @@ export default function ScanPage() {
                     </button>
                     <h1 className="font-heading text-[26px] font-bold">Type the ticket code</h1>
                     <p className="text-sm text-[#C9D4DC]">
-                        When the QR is torn or the phone screen is too dark. The code is printed under the QR.
+                        When the QR is torn or the phone screen is too dark. Type the code printed under the QR, for example VIP-0108200030. The 10 numbers alone also work.
                     </p>
                     <label htmlFor="manual-code" className="flex flex-col gap-2 text-[13px] font-semibold text-[#C9D4DC]">
                         Ticket code
                         <div className="flex items-center gap-2 rounded-[14px] bg-white px-3.5">
-                            <span className="text-lg font-semibold text-[#5B6472]">TICK-</span>
                             <input
                                 id="manual-code"
                                 value={manualCode}
                                 onChange={(e) => setManualCode(e.target.value)}
-                                placeholder="XXXXXX"
+                                placeholder="VIP-0108200030"
                                 autoCapitalize="characters"
                                 autoComplete="off"
                                 autoFocus
