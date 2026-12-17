@@ -366,7 +366,7 @@ export default function ScanPage() {
                     </button>
                 </div>
                 <p className="text-center text-xs text-[#C9D4DC]/80">
-                    Torch: tap the lightning button on the camera (when the phone supports it).
+                    Camera black? Tap Switch camera until you see the picture. Torch: tap the lightning button (when the phone supports it).
                 </p>
             </div>
         </main>

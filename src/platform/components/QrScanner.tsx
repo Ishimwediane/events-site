@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserQRCodeReader, IScannerControls } from "@zxing/browser";
-import { Camera, CameraOff, Zap, ZapOff } from "lucide-react";
+import { Camera, CameraOff, SwitchCamera, Zap, ZapOff } from "lucide-react";
 
 interface Props {
     /** Fired once per accepted decode. The parent decides what to do with the code. */
@@ -22,17 +22,44 @@ interface Props {
  */
 const REPEAT_COOLDOWN_MS = 3000;
 
+const CAMERA_KEY = "gate_camera";
+
+const SIZE = { width: { ideal: 1280 }, height: { ideal: 720 } };
+
+/**
+ * Android Chrome labels cameras "camera2 <n>, facing back". Phones with several
+ * back lenses (most Samsungs) can hand "environment" a depth or macro lens that
+ * shows only black; the main lens is the lowest-numbered back camera.
+ */
+function mainBackCamera(cams: MediaDeviceInfo[]): MediaDeviceInfo | undefined {
+    const back = cams
+        .map((d) => ({ d, m: /camera2 (\d+), facing back/i.exec(d.label) }))
+        .filter((x) => x.m)
+        .sort((a, b) => Number(a.m![1]) - Number(b.m![1]));
+    return back[0]?.d;
+}
+
 export default function QrScanner({ onDecode, paused = false }: Props) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const controlsRef = useRef<IScannerControls | null>(null);
     const lastRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
     // Read inside the decode callback, which closes over its first render.
     const pausedRef = useRef(paused);
+    // The parent's handler changes after every scan; reading it through a ref
+    // keeps the camera running instead of restarting it each time.
+    const onDecodeRef = useRef(onDecode);
+    useEffect(() => {
+        onDecodeRef.current = onDecode;
+    }, [onDecode]);
 
     const [error, setError] = useState("");
     const [starting, setStarting] = useState(true);
     const [torchOn, setTorchOn] = useState(false);
     const [torchAvailable, setTorchAvailable] = useState(false);
+    // "" = not chosen yet: use the saved camera, else let the phone pick.
+    const [deviceId, setDeviceId] = useState("");
+    const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
+    const [activeId, setActiveId] = useState("");
 
     useEffect(() => {
         pausedRef.current = paused;
@@ -42,39 +69,40 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
         if (!paused) lastRef.current.at = Date.now();
     }, [paused]);
 
-    const handleResult = useCallback(
-        (text: string) => {
-            if (pausedRef.current) return;
-            const now = Date.now();
-            const { code, at } = lastRef.current;
-            if (text === code && now - at < REPEAT_COOLDOWN_MS) return;
-            lastRef.current = { code: text, at: now };
-            onDecode(text);
-        },
-        [onDecode]
-    );
+    const handleResult = useCallback((text: string) => {
+        if (pausedRef.current) return;
+        const now = Date.now();
+        const { code, at } = lastRef.current;
+        if (text === code && now - at < REPEAT_COOLDOWN_MS) return;
+        lastRef.current = { code: text, at: now };
+        onDecodeRef.current(text);
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
         const reader = new BrowserQRCodeReader();
 
+        const open = (video: MediaTrackConstraints) =>
+            reader.decodeFromConstraints({ video }, videoRef.current!, (result) => {
+                if (result) handleResult(result.getText());
+            });
+
         (async () => {
             try {
-                // facingMode over an explicit deviceId: phones label their cameras
-                // inconsistently, and "environment" is the one constraint they honour.
-                const controls = await reader.decodeFromConstraints(
-                    {
-                        video: {
-                            facingMode: { ideal: "environment" },
-                            width: { ideal: 1280 },
-                            height: { ideal: 720 },
-                        },
-                    },
-                    videoRef.current!,
-                    (result) => {
-                        if (result) handleResult(result.getText());
+                const chosen = deviceId || localStorage.getItem(CAMERA_KEY) || "";
+                const byFacing = { facingMode: { ideal: "environment" }, ...SIZE };
+                let controls: IScannerControls;
+                if (chosen) {
+                    try {
+                        controls = await open({ deviceId: { exact: chosen }, ...SIZE });
+                    } catch {
+                        // The saved camera is gone or busy: fall back to the phone's pick.
+                        localStorage.removeItem(CAMERA_KEY);
+                        controls = await open(byFacing);
                     }
-                );
+                } else {
+                    controls = await open(byFacing);
+                }
 
                 if (cancelled) {
                     controls.stop();
@@ -83,10 +111,29 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
                 controlsRef.current = controls;
                 setStarting(false);
 
-                // Torch matters at an outdoor gate after dark. Chrome on Android
-                // exposes it; iOS Safari does not, so this stays hidden there.
                 const track = (videoRef.current?.srcObject as MediaStream | null)
                     ?.getVideoTracks?.()[0];
+                const current = track?.getSettings?.().deviceId || "";
+                setActiveId(current);
+
+                // Camera names are only readable once permission is granted.
+                const cams = (await navigator.mediaDevices.enumerateDevices()).filter(
+                    (d) => d.kind === "videoinput"
+                );
+                if (cancelled) return;
+                setCameras(cams);
+
+                if (!chosen) {
+                    const main = mainBackCamera(cams);
+                    if (main && current && main.deviceId !== current) {
+                        setStarting(true);
+                        setDeviceId(main.deviceId); // restarts on the main lens
+                        return;
+                    }
+                }
+
+                // Torch matters at an outdoor gate after dark. Chrome on Android
+                // exposes it; iOS Safari does not, so this stays hidden there.
                 const caps = track?.getCapabilities?.() as
                     | (MediaTrackCapabilities & { torch?: boolean })
                     | undefined;
@@ -101,6 +148,8 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
                     );
                 } else if (name === "NotFoundError") {
                     setError("No camera found on this device.");
+                } else if (name === "NotReadableError") {
+                    setError("The camera is busy. Close other apps using the camera, then reload.");
                 } else {
                     setError(
                         "Could not start the camera. On phones this needs HTTPS — use the deployed site, not an http:// address."
@@ -114,7 +163,20 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
             controlsRef.current?.stop();
             controlsRef.current = null;
         };
-    }, [handleResult]);
+    }, [handleResult, deviceId]);
+
+    const switchCamera = () => {
+        if (cameras.length < 2) return;
+        const idx = cameras.findIndex((c) => c.deviceId === activeId);
+        const next = cameras[(idx + 1) % cameras.length];
+        localStorage.setItem(CAMERA_KEY, next.deviceId);
+        setStarting(true);
+        setTorchOn(false);
+        setTorchAvailable(false);
+        setDeviceId(next.deviceId);
+    };
+
+    const cameraNumber = Math.max(cameras.findIndex((c) => c.deviceId === activeId), 0) + 1;
 
     const toggleTorch = async () => {
         const track = (videoRef.current?.srcObject as MediaStream | null)
@@ -139,6 +201,16 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
                 <p className="text-xs text-[#C9D4DC]">
                     You can still check tickets in using the code entry below.
                 </p>
+                <button
+                    type="button"
+                    onClick={() => {
+                        localStorage.removeItem(CAMERA_KEY);
+                        window.location.reload();
+                    }}
+                    className="rounded-xl border border-[#3B5B6E] px-4 py-2 text-sm font-semibold text-white"
+                >
+                    Try the camera again
+                </button>
             </div>
         );
     }
@@ -185,6 +257,16 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
                     ) : (
                         <Zap className="h-5 w-5 text-white" />
                     )}
+                </button>
+            )}
+
+            {cameras.length > 1 && !starting && (
+                <button
+                    type="button"
+                    onClick={switchCamera}
+                    className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/25"
+                >
+                    <SwitchCamera className="h-4 w-4" /> Switch camera ({cameraNumber}/{cameras.length})
                 </button>
             )}
         </div>
