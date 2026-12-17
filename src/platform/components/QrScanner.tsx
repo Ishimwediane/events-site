@@ -39,6 +39,32 @@ function mainBackCamera(cams: MediaDeviceInfo[]): MediaDeviceInfo | undefined {
     return back[0]?.d;
 }
 
+/** How often to look for a QR in the camera picture. */
+const SCAN_EVERY_MS = 100;
+
+type NativeDetector = { detect: (src: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+
+/**
+ * The phone's own QR reader (Chrome and Samsung Internet on Android). It runs
+ * in native code and is much faster than decoding in JavaScript; null where the
+ * browser has none (iPhone Safari), and zxing does the work alone.
+ */
+async function nativeQrDetector(): Promise<NativeDetector | null> {
+    const BD = (globalThis as unknown as {
+        BarcodeDetector?: {
+            new (opts: { formats: string[] }): NativeDetector;
+            getSupportedFormats?: () => Promise<string[]>;
+        };
+    }).BarcodeDetector;
+    if (!BD) return null;
+    try {
+        const formats = (await BD.getSupportedFormats?.()) ?? [];
+        return formats.includes("qr_code") ? new BD({ formats: ["qr_code"] }) : null;
+    } catch {
+        return null;
+    }
+}
+
 export default function QrScanner({ onDecode, paused = false }: Props) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const controlsRef = useRef<IScannerControls | null>(null);
@@ -80,15 +106,23 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
 
     useEffect(() => {
         let cancelled = false;
-        const reader = new BrowserQRCodeReader();
-
-        const open = (video: MediaTrackConstraints) =>
-            reader.decodeFromConstraints({ video }, videoRef.current!, (result) => {
-                if (result) handleResult(result.getText());
-            });
+        let nativeTimer: ReturnType<typeof setTimeout> | undefined;
 
         (async () => {
             try {
+                const native = await nativeQrDetector();
+                if (cancelled) return;
+                // With the native reader doing the fast work, zxing only runs as
+                // a slow backup; without it, zxing looks every SCAN_EVERY_MS.
+                const reader = new BrowserQRCodeReader(undefined, {
+                    delayBetweenScanAttempts: native ? 1000 : SCAN_EVERY_MS,
+                    delayBetweenScanSuccess: 300,
+                });
+                const open = (video: MediaTrackConstraints) =>
+                    reader.decodeFromConstraints({ video }, videoRef.current!, (result) => {
+                        if (result) handleResult(result.getText());
+                    });
+
                 const chosen = deviceId || localStorage.getItem(CAMERA_KEY) || "";
                 const byFacing = { facingMode: { ideal: "environment" }, ...SIZE };
                 let controls: IScannerControls;
@@ -110,6 +144,23 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
                 }
                 controlsRef.current = controls;
                 setStarting(false);
+
+                if (native) {
+                    const tick = async () => {
+                        if (cancelled) return;
+                        const v = videoRef.current;
+                        if (v && v.readyState >= 2 && !pausedRef.current) {
+                            try {
+                                const found = await native.detect(v);
+                                if (found[0]?.rawValue) handleResult(found[0].rawValue);
+                            } catch {
+                                // A frame that could not be read; try the next one.
+                            }
+                        }
+                        if (!cancelled) nativeTimer = setTimeout(tick, SCAN_EVERY_MS);
+                    };
+                    void tick();
+                }
 
                 const track = (videoRef.current?.srcObject as MediaStream | null)
                     ?.getVideoTracks?.()[0];
@@ -160,6 +211,7 @@ export default function QrScanner({ onDecode, paused = false }: Props) {
 
         return () => {
             cancelled = true;
+            clearTimeout(nativeTimer);
             controlsRef.current?.stop();
             controlsRef.current = null;
         };
